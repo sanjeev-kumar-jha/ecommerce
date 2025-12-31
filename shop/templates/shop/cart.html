@@ -1,0 +1,38 @@
+{% extends 'shop/base.html' %}
+{% block title %}Your Cart{% endblock %}
+
+{% block content %}
+<h1 class="mb-4">Your Shopping Cart</h1>
+
+{% if cart %}
+<table class="table table-bordered table-striped">
+    <thead class="table-dark">
+        <tr>
+            <th>Product</th>
+            <th>Price</th>
+            <th>Quantity</th>
+            <th>Subtotal</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for item in cart.values %}
+        <tr>
+            <td>{{ item.name }}</td>
+            <td>₹{{ item.price }}</td>
+            <td>{{ item.quantity }}</td>
+            <td>₹{{ item.price|floatformat:2 }} × {{ item.quantity }} = ₹{{ item.price|floatformat|floatformat|add:"0"|add:"0"|floatformat|floatformat|add:"0"|floatformat }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<h4 class="text-end">Grand Total: <span class="text-success">₹{{ grand_total }}</span></h4>
+
+<a href="{% url 'clear_cart' %}" class="btn btn-danger">Clear Cart</a>
+
+{% else %}
+<p>Your cart is empty.</p>
+{% endif %}
+
+<a href="{% url 'product_list' %}" class="btn btn-secondary mt-3">Continue Shopping</a>
+{% endblock %}

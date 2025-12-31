@@ -1,0 +1,105 @@
+{% extends 'shop/base.html' %}
+{% block title %}Checkout{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+
+        <h1 class="mb-4">Checkout</h1>
+
+        {% if error %}
+            <div class="alert alert-danger">{{ error }}</div>
+        {% endif %}
+
+        {% if cart %}
+        <form method="POST" novalidate id="checkout-form">
+            {% csrf_token %}
+
+            <div class="mb-3">
+                <label for="name" class="form-label">Your Name</label>
+                <input type="text" name="name" id="name" class="form-control" required>
+            </div>
+
+            <div class="mb-3">
+                <label for="email" class="form-label">Your Email</label>
+                <input type="email" name="email" id="email" class="form-control" required>
+            </div>
+
+            <div class="mb-3">
+                <label for="mobile" class="form-label">Your Mobile Number</label>
+                <input type="text" name="mobile" id="mobile" class="form-control" required>
+            </div>
+
+            <!-- ✅ Hidden fields for Razorpay Payment Info (will be filled by JS) -->
+            <input type="hidden" name="razorpay_payment_id" id="razorpay_payment_id">
+            <input type="hidden" name="razorpay_order_id" id="razorpay_order_id">
+            <input type="hidden" name="razorpay_signature" id="razorpay_signature">
+
+            <h5>Order Summary</h5>
+            <ul class="list-group mb-3">
+                {% for item in cart.values %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        {{ item.name|truncatewords:4 }} (x{{ item.quantity }})
+                        <span>₹{{ item.price|floatformat:2 }} × {{ item.quantity }} = ₹{{ item.price|floatformat:2 }} × {{ item.quantity }}</span>
+                    </li>
+                {% endfor %}
+                <li class="list-group-item d-flex justify-content-between align-items-center fw-bold">
+                    Grand Total:
+                    <span>₹{{ grand_total }}</span>
+                </li>
+            </ul>
+
+            <!-- ✅ Razorpay Payment Button -->
+            <button type="button" id="pay-btn" class="btn btn-primary w-100">Pay with Razorpay</button>
+
+        </form>
+        {% else %}
+            <div class="alert alert-warning">Your cart is empty.</div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- ✅ Razorpay Checkout Script -->
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+document.getElementById('pay-btn').onclick = function(e){
+    var name = document.getElementById('name').value;
+    var email = document.getElementById('email').value;
+    var mobile = document.getElementById('mobile').value;
+
+    if(!name || !email || !mobile){
+        alert("Please fill all fields before proceeding.");
+        return;
+    }
+
+    var options = {
+        "key": "{{ razorpay_key }}",
+        "amount": "{{ payment.amount }}",  // Amount in paise (e.g., ₹500 → 50000)
+        "currency": "INR",
+        "name": "MyShop",
+        "description": "Order Payment",
+        "order_id": "{{ payment.id }}",  // Razorpay Order ID (from backend)
+        "handler": function (response){
+            // ✅ Fill hidden inputs with Razorpay response before submitting
+            document.getElementById('razorpay_payment_id').value = response.razorpay_payment_id;
+            document.getElementById('razorpay_order_id').value = response.razorpay_order_id;
+            document.getElementById('razorpay_signature').value = response.razorpay_signature;
+
+            document.getElementById('checkout-form').submit();
+        },
+        "prefill": {
+            "name": name,
+            "email": email,
+            "contact": mobile
+        },
+        "theme": {
+            "color": "#007bff"
+        }
+    };
+
+    var rzp1 = new Razorpay(options);
+    rzp1.open();
+    e.preventDefault();
+}
+</script>
+{% endblock %}
